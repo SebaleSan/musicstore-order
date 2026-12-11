@@ -1,8 +1,8 @@
 package com.duoc.order.security;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -23,19 +23,20 @@ import com.duoc.order.controller.StatusController;
         "jwt.secret=test-secret-with-at-least-32-bytes!!",
         "jwt.issuer=musicstore-user"
 })
-@Import({SecurityConfig.class, JwtConfig.class})
+@Import({SecurityConfig.class, JwtConfig.class, ServiceTokenIssuer.class})
 @DisplayName("Security rules with JWT")
 class SecurityRulesTest {
 
     @Autowired
     private MockMvc mockMvc;
 
-    private RequestPostProcessor userToken;
+    @Autowired
+    private ServiceTokenIssuer serviceTokens;
+
     private RequestPostProcessor adminToken;
 
     @BeforeEach
     void setUp() {
-        userToken = jwt().authorities(new SimpleGrantedAuthority("ROLE_USER"));
         adminToken = jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN"));
     }
 
@@ -48,42 +49,35 @@ class SecurityRulesTest {
     }
 
     @Test
-    @DisplayName("Should not read without a token")
-    void shouldNotReadWithoutToken() throws Exception {
-        mockMvc.perform(get("/api/items"))
+    @DisplayName("Should not read orders without a token")
+    void shouldNotReadOrdersWithoutToken() throws Exception {
+        mockMvc.perform(get("/api/orders/mine"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.status").value(401))
-                .andExpect(jsonPath("$.path").value("/api/items"));
+                .andExpect(jsonPath("$.path").value("/api/orders/mine"));
     }
 
     @Test
     @DisplayName("Should not accept an invalid token")
     void shouldNotAcceptInvalidToken() throws Exception {
-        mockMvc.perform(get("/api/items").header(HttpHeaders.AUTHORIZATION, "Bearer not-a-valid-token"))
+        mockMvc.perform(get("/api/orders/mine").header(HttpHeaders.AUTHORIZATION, "Bearer not-a-valid-token"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.status").value(401));
     }
 
     @Test
-    @DisplayName("Should let a USER token read")
-    void shouldLetUserRead() throws Exception {
-        mockMvc.perform(get("/api/items").with(userToken))
-                .andExpect(status().isNotFound());
+    @DisplayName("Should not accept the order service token on the order endpoints")
+    void shouldNotAcceptServiceTokenOnOrderEndpoints() throws Exception {
+        mockMvc.perform(get("/api/orders/mine").header(HttpHeaders.AUTHORIZATION, "Bearer " + serviceTokens.issue()))
+                .andExpect(status().isUnauthorized());
     }
 
     @Test
-    @DisplayName("Should not let a USER token write")
-    void shouldNotLetUserWrite() throws Exception {
-        mockMvc.perform(post("/api/items").with(userToken))
+    @DisplayName("Should not allow operations outside the order endpoints, even for an admin")
+    void shouldDenyOtherOperations() throws Exception {
+        mockMvc.perform(delete("/api/orders/15").with(adminToken))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.status").value(403))
-                .andExpect(jsonPath("$.path").value("/api/items"));
-    }
-
-    @Test
-    @DisplayName("Should let an ADMIN token write")
-    void shouldLetAdminWrite() throws Exception {
-        mockMvc.perform(post("/api/items").with(adminToken))
-                .andExpect(status().isNotFound());
+                .andExpect(jsonPath("$.path").value("/api/orders/15"));
     }
 }
