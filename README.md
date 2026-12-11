@@ -17,7 +17,7 @@ Fue generado desde `microservice-base-archetype` 1.1.0.
 | `dto` | `OrderRequest`, `OrderItemRequest`, `ShippingDetails`, `OrderResponse`, `OrderItemResponse`, `StatusResponse` |
 | `error` | `ErrorResponse`, `GlobalExceptionHandler`, `ResourceNotFoundException` |
 | `pattern` | `ErrorResponseBuilder`, patrón Builder para las respuestas de error |
-| `security` | `SecurityConfig`, `JwtConfig` |
+| `security` | `SecurityConfig`, `JwtConfig`, `ServiceTokenIssuer` |
 
 ## Requisitos
 
@@ -89,11 +89,13 @@ Flyway ejecuta `V1__create_order_tables.sql` al iniciar y crea dos tablas:
 - `region`: una de las 16 regiones de Chile.
 - `paymentMethod`: `CARD` o `TRANSFER`.
 
-El precio no se recibe del cliente. El servicio llama a `POST /api/albums/stock/decrease` del catálogo con el mismo token del usuario. El catálogo descuenta el stock de todos los ítems en una sola transacción y devuelve el título, el artista y el precio real de cada álbum. Con esos datos se calcula el total, se genera una referencia de pago simulada (`PAY-` seguido de 8 caracteres) y se guarda el pedido. La respuesta es 201 con el pedido completo.
+El precio no se recibe del cliente. El servicio llama a `POST /api/albums/stock/decrease` del catálogo con un token propio, no con el del usuario (ver Seguridad). El catálogo descuenta el stock de todos los ítems en una sola transacción y devuelve el título, el artista y el precio real de cada álbum. Con esos datos se calcula el total, se genera una referencia de pago simulada (`PAY-` seguido de 8 caracteres) y se guarda el pedido. La respuesta es 201 con el pedido completo.
 
 ## Seguridad
 
 Las rutas protegidas reciben el token JWT emitido por el microservicio de usuarios en el encabezado `Authorization: Bearer <token>`. `JwtConfig` valida la firma HS256 con `JWT_SECRET`, el emisor `musicstore-user` y la expiración, y toma el rol del claim `roles`. Cualquier ruta que no esté en la tabla de endpoints se rechaza.
+
+Para descontar stock, el microservicio no reenvía el token del cliente. `ServiceTokenIssuer` firma en cada llamada un token propio de 60 segundos, con emisor `musicstore-order`, sujeto `order-service` y rol `ORDER_SERVICE`. El catálogo solo acepta ese rol en su endpoint de stock, así que un cliente no puede descontar stock llamando directamente al catálogo con su propio token. Este microservicio rechaza su propio token de servicio, porque solo acepta el emisor `musicstore-user`.
 
 ## Errores
 
@@ -127,7 +129,7 @@ Invoke-RestMethod http://localhost:8082/api/status
 Las pruebas no necesitan base de datos ni los otros microservicios:
 
 - `OrderServiceTest`: creación del pedido con precios del catálogo, álbumes repetidos, stock rechazado y acceso a pedidos propios y ajenos, con Mockito.
-- `AlbumClientTest`: llamada al catálogo con el token del usuario y manejo de 404, 409 y caídas, con `MockRestServiceServer`.
+- `AlbumClientTest`: llamada al catálogo con el token de servicio (emisor, rol y vigencia) y manejo de 404, 409 y caídas, con `MockRestServiceServer`.
 - `OrderControllerTest`: validaciones, recorte de los datos de despacho, roles y respuestas de error.
-- `SecurityRulesTest`: rutas públicas, token ausente o inválido y rutas no permitidas.
+- `SecurityRulesTest`: rutas públicas, token ausente o inválido, rechazo del token de servicio y rutas no permitidas.
 - `ErrorResponseBuilderTest`: construcción y validaciones del patrón Builder.
