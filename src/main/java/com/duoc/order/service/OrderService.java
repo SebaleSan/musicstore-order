@@ -44,9 +44,9 @@ public class OrderService {
     }
 
     @Transactional
-    public OrderResponse create(String username, String token, OrderRequest request) {
+    public OrderResponse create(String username, OrderRequest request) {
         rejectRepeatedAlbums(request.items());
-        Map<Long, AlbumStock> albums = albumClient.decreaseStock(token, request.items()).stream()
+        Map<Long, AlbumStock> albums = albumClient.decreaseStock(request.items()).stream()
                 .collect(Collectors.toMap(AlbumStock::idAlbum, Function.identity()));
 
         ShippingDetails shipping = request.shipping();

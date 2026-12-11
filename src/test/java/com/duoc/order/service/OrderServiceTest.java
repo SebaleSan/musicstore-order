@@ -41,8 +41,6 @@ import com.duoc.order.repository.PurchaseOrderRepository;
 @DisplayName("OrderService")
 class OrderServiceTest {
 
-    private static final String TOKEN = "user-token";
-
     @Mock
     private PurchaseOrderRepository orderRepository;
 
@@ -90,7 +88,7 @@ class OrderServiceTest {
     @Test
     @DisplayName("Should create an order with the album prices, the total and a payment reference")
     void shouldCreateOrderWithAlbumPrices() {
-        given(albumClient.decreaseStock(TOKEN, items)).willReturn(List.of(
+        given(albumClient.decreaseStock(items)).willReturn(List.of(
                 new AlbumStock(7L, "The Gazette", "Nil", 32990L),
                 new AlbumStock(3L, "Dir en grey", "Uroboros", 44990L)));
         given(orderRepository.save(any(PurchaseOrder.class))).willAnswer(invocation -> {
@@ -99,10 +97,10 @@ class OrderServiceTest {
             return order;
         });
 
-        OrderResponse response = orderService.create("user1", TOKEN,
+        OrderResponse response = orderService.create("user1",
                 new OrderRequest(items, shipping, PaymentMethod.TRANSFER));
 
-        then(albumClient).should().decreaseStock(TOKEN, items);
+        then(albumClient).should().decreaseStock(items);
         then(orderRepository).should().save(savedOrder.capture());
         PurchaseOrder order = savedOrder.getValue();
         assertEquals("user1", order.getUsername());
@@ -122,7 +120,7 @@ class OrderServiceTest {
         List<OrderItemRequest> repeated = List.of(new OrderItemRequest(3L, 1), new OrderItemRequest(3L, 2));
 
         ResponseStatusException error = assertThrows(ResponseStatusException.class,
-                () -> orderService.create("user1", TOKEN, new OrderRequest(repeated, shipping, PaymentMethod.CARD)));
+                () -> orderService.create("user1", new OrderRequest(repeated, shipping, PaymentMethod.CARD)));
 
         assertEquals(HttpStatus.BAD_REQUEST, error.getStatusCode());
     }
@@ -130,14 +128,14 @@ class OrderServiceTest {
     @Test
     @DisplayName("Should not save the order when the catalog rejects the stock")
     void shouldNotSaveOrderWhenStockIsRejected() {
-        given(albumClient.decreaseStock(TOKEN, items))
+        given(albumClient.decreaseStock(items))
                 .willThrow(new ResponseStatusException(HttpStatus.CONFLICT, "Stock insuficiente"));
 
         ResponseStatusException error = assertThrows(ResponseStatusException.class,
-                () -> orderService.create("user1", TOKEN, new OrderRequest(items, shipping, PaymentMethod.CARD)));
+                () -> orderService.create("user1", new OrderRequest(items, shipping, PaymentMethod.CARD)));
 
         assertEquals(HttpStatus.CONFLICT, error.getStatusCode());
-        then(albumClient).should().decreaseStock(TOKEN, items);
+        then(albumClient).should().decreaseStock(items);
     }
 
     @Test

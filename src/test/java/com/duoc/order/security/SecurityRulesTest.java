@@ -23,12 +23,15 @@ import com.duoc.order.controller.StatusController;
         "jwt.secret=test-secret-with-at-least-32-bytes!!",
         "jwt.issuer=musicstore-user"
 })
-@Import({SecurityConfig.class, JwtConfig.class})
+@Import({SecurityConfig.class, JwtConfig.class, ServiceTokenIssuer.class})
 @DisplayName("Security rules with JWT")
 class SecurityRulesTest {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @Autowired
+    private ServiceTokenIssuer serviceTokens;
 
     private RequestPostProcessor adminToken;
 
@@ -60,6 +63,13 @@ class SecurityRulesTest {
         mockMvc.perform(get("/api/orders/mine").header(HttpHeaders.AUTHORIZATION, "Bearer not-a-valid-token"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.status").value(401));
+    }
+
+    @Test
+    @DisplayName("Should not accept the order service token on the order endpoints")
+    void shouldNotAcceptServiceTokenOnOrderEndpoints() throws Exception {
+        mockMvc.perform(get("/api/orders/mine").header(HttpHeaders.AUTHORIZATION, "Bearer " + serviceTokens.issue()))
+                .andExpect(status().isUnauthorized());
     }
 
     @Test

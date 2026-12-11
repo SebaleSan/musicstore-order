@@ -31,8 +31,7 @@ public class OrderController {
     @PostMapping
     public ResponseEntity<OrderResponse> create(@Valid @RequestBody OrderRequest request,
                                                 JwtAuthenticationToken authentication) {
-        OrderResponse created = orderService.create(authentication.getName(),
-                authentication.getToken().getTokenValue(), request);
+        OrderResponse created = orderService.create(authentication.getName(), request);
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 

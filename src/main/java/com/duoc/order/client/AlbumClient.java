@@ -19,6 +19,7 @@ import org.springframework.web.server.ResponseStatusException;
 import com.duoc.order.dto.OrderItemRequest;
 import com.duoc.order.error.ErrorResponse;
 import com.duoc.order.error.ResourceNotFoundException;
+import com.duoc.order.security.ServiceTokenIssuer;
 
 @Component
 public class AlbumClient {
@@ -27,21 +28,23 @@ public class AlbumClient {
     static final String UNAVAILABLE = "El servicio de catálogo no está disponible";
 
     private final RestClient client;
+    private final ServiceTokenIssuer serviceTokens;
 
     @Autowired
-    public AlbumClient(@Value("${app.albums.url}") String albumsUrl) {
-        this(RestClient.builder().requestFactory(timeouts()), albumsUrl);
+    public AlbumClient(@Value("${app.albums.url}") String albumsUrl, ServiceTokenIssuer serviceTokens) {
+        this(RestClient.builder().requestFactory(timeouts()), albumsUrl, serviceTokens);
     }
 
-    AlbumClient(RestClient.Builder builder, String albumsUrl) {
+    AlbumClient(RestClient.Builder builder, String albumsUrl, ServiceTokenIssuer serviceTokens) {
         this.client = builder.baseUrl(albumsUrl).build();
+        this.serviceTokens = serviceTokens;
     }
 
-    public List<AlbumStock> decreaseStock(String token, List<OrderItemRequest> items) {
+    public List<AlbumStock> decreaseStock(List<OrderItemRequest> items) {
         try {
             List<AlbumStock> albums = client.post()
                     .uri(STOCK_PATH)
-                    .headers(headers -> headers.setBearerAuth(token))
+                    .headers(headers -> headers.setBearerAuth(serviceTokens.issue()))
                     .contentType(MediaType.APPLICATION_JSON)
                     .body(Map.of("items", items))
                     .retrieve()

@@ -74,7 +74,7 @@ class OrderControllerTest {
 
     @BeforeEach
     void setUp() {
-        userToken = jwt().jwt(token -> token.subject("user1").tokenValue("user-token"))
+        userToken = jwt().jwt(token -> token.subject("user1"))
                 .authorities(new SimpleGrantedAuthority("ROLE_USER"));
         adminToken = jwt().jwt(token -> token.subject("admin"))
                 .authorities(new SimpleGrantedAuthority("ROLE_ADMIN"));
@@ -93,7 +93,7 @@ class OrderControllerTest {
     @Test
     @DisplayName("Should create the order for the token owner with the shipping fields trimmed")
     void shouldCreateOrderForTokenOwner() throws Exception {
-        given(orderService.create(eq("user1"), eq("user-token"), any(OrderRequest.class))).willReturn(order);
+        given(orderService.create(eq("user1"), any(OrderRequest.class))).willReturn(order);
 
         mockMvc.perform(post("/api/orders").with(userToken)
                         .contentType(MediaType.APPLICATION_JSON).content(VALID_ORDER))
@@ -103,7 +103,7 @@ class OrderControllerTest {
                 .andExpect(jsonPath("$.items[0].title").value("Uroboros"));
 
         ArgumentCaptor<OrderRequest> request = ArgumentCaptor.forClass(OrderRequest.class);
-        then(orderService).should().create(eq("user1"), eq("user-token"), request.capture());
+        then(orderService).should().create(eq("user1"), request.capture());
         ShippingDetails shipping = request.getValue().shipping();
         assertEquals("Ana Pérez", shipping.fullName());
         assertEquals("912345678", shipping.phone());
@@ -153,7 +153,7 @@ class OrderControllerTest {
     @Test
     @DisplayName("Should return the conflict message when the stock is not enough")
     void shouldReturnConflictWhenStockIsNotEnough() throws Exception {
-        given(orderService.create(eq("user1"), eq("user-token"), any(OrderRequest.class)))
+        given(orderService.create(eq("user1"), any(OrderRequest.class)))
                 .willThrow(new ResponseStatusException(HttpStatus.CONFLICT, "Stock insuficiente para Uroboros"));
 
         mockMvc.perform(post("/api/orders").with(userToken)
@@ -162,7 +162,7 @@ class OrderControllerTest {
                 .andExpect(jsonPath("$.status").value(409))
                 .andExpect(jsonPath("$.message").value("Stock insuficiente para Uroboros"));
 
-        then(orderService).should().create(eq("user1"), eq("user-token"), any(OrderRequest.class));
+        then(orderService).should().create(eq("user1"), any(OrderRequest.class));
     }
 
     @Test
