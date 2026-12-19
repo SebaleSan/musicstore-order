@@ -35,7 +35,6 @@ import com.duoc.order.dto.OrderItemResponse;
 import com.duoc.order.dto.OrderRequest;
 import com.duoc.order.dto.OrderResponse;
 import com.duoc.order.dto.ShippingDetails;
-import com.duoc.order.model.PaymentMethod;
 import com.duoc.order.security.JwtConfig;
 import com.duoc.order.security.SecurityConfig;
 import com.duoc.order.service.OrderService;
@@ -57,8 +56,7 @@ class OrderControllerTest {
                 "address": "  Av. Siempre Viva 123 ",
                 "city": " Santiago ",
                 "region": "Metropolitana de Santiago"
-              },
-              "paymentMethod": "CARD"
+              }
             }
             """;
 
@@ -78,8 +76,7 @@ class OrderControllerTest {
                 .authorities(new SimpleGrantedAuthority("ROLE_USER"));
         adminToken = jwt().jwt(token -> token.subject("admin"))
                 .authorities(new SimpleGrantedAuthority("ROLE_ADMIN"));
-        order = new OrderResponse(15L, "user1", Instant.parse("2026-12-08T15:30:00Z"), 89980L, PaymentMethod.CARD,
-                "PAY-ABCD2345",
+        order = new OrderResponse(15L, "user1", Instant.parse("2026-12-08T15:30:00Z"), 89980L, "PAY-ABCD2345",
                 new ShippingDetails("Ana Pérez", "912345678", "Av. Siempre Viva 123", "Santiago",
                         "Metropolitana de Santiago"),
                 List.of(new OrderItemResponse(3L, "Uroboros", "Dir en grey", 44990L, 2)));
@@ -100,7 +97,8 @@ class OrderControllerTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").value(15))
                 .andExpect(jsonPath("$.total").value(89980))
-                .andExpect(jsonPath("$.items[0].title").value("Uroboros"));
+                .andExpect(jsonPath("$.items[0].title").value("Uroboros"))
+                .andExpect(jsonPath("$.paymentReference").value("PAY-ABCD2345"));
 
         ArgumentCaptor<OrderRequest> request = ArgumentCaptor.forClass(OrderRequest.class);
         then(orderService).should().create(eq("user1"), request.capture());

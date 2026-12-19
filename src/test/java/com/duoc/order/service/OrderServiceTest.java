@@ -33,7 +33,6 @@ import com.duoc.order.dto.OrderResponse;
 import com.duoc.order.dto.ShippingDetails;
 import com.duoc.order.error.ResourceNotFoundException;
 import com.duoc.order.model.OrderItem;
-import com.duoc.order.model.PaymentMethod;
 import com.duoc.order.model.PurchaseOrder;
 import com.duoc.order.repository.PurchaseOrderRepository;
 
@@ -67,7 +66,6 @@ class OrderServiceTest {
                 .username("user1")
                 .orderDate(Instant.parse("2026-12-08T15:30:00Z"))
                 .total(17990L)
-                .paymentMethod(PaymentMethod.CARD)
                 .paymentReference("PAY-ABCD2345")
                 .shippingFullName("Ana Pérez")
                 .shippingPhone("912345678")
@@ -98,14 +96,13 @@ class OrderServiceTest {
         });
 
         OrderResponse response = orderService.create("user1",
-                new OrderRequest(items, shipping, PaymentMethod.TRANSFER));
+                new OrderRequest(items, shipping));
 
         then(albumClient).should().decreaseStock(items);
         then(orderRepository).should().save(savedOrder.capture());
         PurchaseOrder order = savedOrder.getValue();
         assertEquals("user1", order.getUsername());
         assertEquals(2 * 44990L + 32990L, order.getTotal());
-        assertEquals(PaymentMethod.TRANSFER, order.getPaymentMethod());
         assertTrue(order.getPaymentReference().matches("PAY-[A-Z2-9]{8}"));
         assertEquals("Metropolitana de Santiago", order.getShippingRegion());
         assertEquals(15L, response.id());
@@ -120,7 +117,7 @@ class OrderServiceTest {
         List<OrderItemRequest> repeated = List.of(new OrderItemRequest(3L, 1), new OrderItemRequest(3L, 2));
 
         ResponseStatusException error = assertThrows(ResponseStatusException.class,
-                () -> orderService.create("user1", new OrderRequest(repeated, shipping, PaymentMethod.CARD)));
+                () -> orderService.create("user1", new OrderRequest(repeated, shipping)));
 
         assertEquals(HttpStatus.BAD_REQUEST, error.getStatusCode());
     }
@@ -132,7 +129,7 @@ class OrderServiceTest {
                 .willThrow(new ResponseStatusException(HttpStatus.CONFLICT, "Stock insuficiente"));
 
         ResponseStatusException error = assertThrows(ResponseStatusException.class,
-                () -> orderService.create("user1", new OrderRequest(items, shipping, PaymentMethod.CARD)));
+                () -> orderService.create("user1", new OrderRequest(items, shipping)));
 
         assertEquals(HttpStatus.CONFLICT, error.getStatusCode());
         then(albumClient).should().decreaseStock(items);
