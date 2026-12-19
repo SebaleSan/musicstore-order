@@ -2,8 +2,6 @@ package com.duoc.order.dto;
 
 import java.util.List;
 
-import com.duoc.order.model.PaymentMethod;
-
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
@@ -15,8 +13,5 @@ public record OrderRequest(
 
         @NotNull(message = "Los datos de despacho son obligatorios")
         @Valid
-        ShippingDetails shipping,
-
-        @NotNull(message = "El método de pago es obligatorio")
-        PaymentMethod paymentMethod) {
+        ShippingDetails shipping) {
 }

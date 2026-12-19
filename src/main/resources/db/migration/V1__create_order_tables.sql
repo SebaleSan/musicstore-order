@@ -3,7 +3,6 @@ CREATE TABLE purchase_order (
     username VARCHAR2(50 CHAR) NOT NULL,
     order_date TIMESTAMP(6) WITH TIME ZONE NOT NULL,
     total NUMBER(19) NOT NULL,
-    payment_method VARCHAR2(20 CHAR) NOT NULL,
     payment_reference VARCHAR2(20 CHAR) NOT NULL,
     shipping_full_name VARCHAR2(100 CHAR) NOT NULL,
     shipping_phone VARCHAR2(9 CHAR) NOT NULL,
@@ -13,7 +12,6 @@ CREATE TABLE purchase_order (
 
     CONSTRAINT pk_purchase_order PRIMARY KEY (id_order),
     CONSTRAINT uq_purchase_order_reference UNIQUE (payment_reference),
-    CONSTRAINT ck_purchase_order_payment CHECK (payment_method IN ('CARD', 'TRANSFER')),
     CONSTRAINT ck_purchase_order_total CHECK (total >= 0)
 );
 

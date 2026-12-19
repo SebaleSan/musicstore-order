@@ -53,7 +53,6 @@ public class OrderService {
         PurchaseOrder order = PurchaseOrder.builder()
                 .username(username)
                 .orderDate(Instant.now())
-                .paymentMethod(request.paymentMethod())
                 .paymentReference(newPaymentReference())
                 .shippingFullName(shipping.fullName())
                 .shippingPhone(shipping.phone())

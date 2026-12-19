@@ -12,7 +12,7 @@ Fue generado desde `microservice-base-archetype` 1.1.0.
 | `controller` | `OrderController` (`/api/orders`) y `StatusController` (`GET /api/status`) |
 | `service` | `OrderService`, creación y consulta de pedidos |
 | `client` | `AlbumClient` y `AlbumStock`, llamada al microservicio de catálogo para descontar stock |
-| `model` | `PurchaseOrder`, `OrderItem` y `PaymentMethod` |
+| `model` | `PurchaseOrder` y `OrderItem` |
 | `repository` | `PurchaseOrderRepository` |
 | `dto` | `OrderRequest`, `OrderItemRequest`, `ShippingDetails`, `OrderResponse`, `OrderItemResponse`, `StatusResponse` |
 | `error` | `ErrorResponse`, `GlobalExceptionHandler`, `ResourceNotFoundException` |
@@ -48,7 +48,7 @@ jdbc:oracle:thin:@alias_tp?TNS_ADMIN=C:/ruta/wallet
 
 Flyway ejecuta `V1__create_order_tables.sql` al iniciar y crea dos tablas:
 
-- `purchase_order`: el pedido. Guarda el usuario, la fecha, el total, el pago simulado (`payment_method` y `payment_reference`) y los datos de despacho.
+- `purchase_order`: el pedido. Guarda el usuario, la fecha, el total, la referencia del pago simulado (`payment_reference`) y los datos de despacho.
 - `order_item`: el detalle. Cada fila guarda el álbum, la cantidad y una copia del título, el artista y el precio al momento de la compra, para que el historial no cambie si después se modifica el catálogo.
 
 `username` no es clave foránea porque los usuarios viven en otro esquema. Hibernate usa `ddl-auto=validate`: comprueba que las entidades coincidan con las tablas y no crea ni modifica nada.
@@ -77,8 +77,7 @@ Flyway ejecuta `V1__create_order_tables.sql` al iniciar y crea dos tablas:
     "address": "Av. Siempre Viva 123",
     "city": "Santiago",
     "region": "Metropolitana de Santiago"
-  },
-  "paymentMethod": "CARD"
+  }
 }
 ```
 
@@ -87,7 +86,6 @@ Flyway ejecuta `V1__create_order_tables.sql` al iniciar y crea dos tablas:
 - Los campos de despacho se recortan antes de validar. `fullName` debe tener entre 3 y 100 caracteres, `address` entre 5 y 150 y `city` entre 3 y 60.
 - `phone`: 9 dígitos que comienzan con 9.
 - `region`: una de las 16 regiones de Chile.
-- `paymentMethod`: `CARD` o `TRANSFER`.
 
 El precio no se recibe del cliente. El servicio llama a `POST /api/albums/stock/decrease` del catálogo con un token propio, no con el del usuario (ver Seguridad). El catálogo descuenta el stock de todos los ítems en una sola transacción y devuelve el título, el artista y el precio real de cada álbum. Con esos datos se calcula el total, se genera una referencia de pago simulada (`PAY-` seguido de 8 caracteres) y se guarda el pedido. La respuesta es 201 con el pedido completo.
 
